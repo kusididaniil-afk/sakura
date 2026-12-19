@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Храм Сакуры</title>
+<style>
+  html, body { margin:0; padding:0; overflow:hidden; background:#0a0a14; font-family: 'Georgia', serif; color:#f5e6d3; }
+  #ui {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    display:flex; flex-direction:column; gap:8px; padding:12px 18px;
+    background: rgba(30, 15, 25, 0.75);
+    border:1px solid #6b3a4a; border-radius: 12px; backdrop-filter: blur(8px);
+    z-index: 10; text-align:center;
+  }
+  #title { font-size:16px; color:#ffb3c6; letter-spacing: 2px; }
+  #steps { display:flex; gap:6px; justify-content:center; margin-top:4px; }
+  .step {
+    padding:4px 10px; font-size:12px; border-radius:6px;
+    background: rgba(60,30,45,0.6); border:1px solid #4a2a3a;
+    transition: all .4s ease;
+  }
+  .step.done { background: #d46a8a; border-color:#ffb3c6; color:#fff; box-shadow: 0 0 12px #ff6b9a; }
+  .step.active { background: #6b3a4a; border-color:#ffb3c6; }
+  #mode {
+    position: fixed; top: 14px; right: 14px;
+    padding:8px 14px; font-size:13px; border-radius:8px;
+    background: rgba(30,15,25,0.75); border:1px solid #6b3a4a;
+    z-index: 10; transition: all .3s;
+  }
+  #mode.fly { background: rgba(100, 60, 180, 0.85); border-color:#b388ff; box-shadow: 0 0 15px #b388ff; }
+  #hint {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    font-size:14px; color:#ffd9e3; background: rgba(30,15,25,0.8);
+    padding:10px 20px; border-radius:10px; border:1px solid #6b3a4a;
+    z-index: 10; opacity:0; transition: opacity .3s;
+    pointer-events:none;
+  }
+  #hint.show { opacity:1; }
+  #controls {
+    position: fixed; bottom: 18px; left: 18px;
+    font-size:11px; color:#ffd9e3; background: rgba(30,15,25,0.75);
+    padding:10px 14px; border-radius:10px; border:1px solid #6b3a4a;
+    z-index: 10; line-height: 1.7;
+  }
+  #controls b { color:#ffb3c6; }
+  #final {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 28px; color:#fff; text-shadow: 0 0 20px #ff6b9a;
+    letter-spacing: 4px; opacity:0; transition: opacity 2s;
+    z-index: 20; pointer-events:none;
+  }
+  #final.show { opacity:1; }
+  #easterEgg {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0);
+    background: linear-gradient(135deg, #1a0a1a, #2a1a2a);
+    border: 2px solid #ff00ff; border-radius: 16px;
+    padding: 30px; text-align: center; z-index: 30;
+    box-shadow: 0 0 40px #ff00ff, inset 0 0 20px rgba(255,0,255,0.3);
+    transition: transform .5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    opacity: 0;
+  }
+  #easterEgg.show {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+  #easterEgg h2 {
+    font-size: 32px; color: #ff00ff; margin: 0 0 15px 0;
+    text-shadow: 0 0 15px #ff00ff; letter-spacing: 3px;
+    animation: glow 1.5s ease-in-out infinite alternate;
+  }
+  #easterEgg p { font-size: 16px; color: #ffb3c6; margin: 8px 0; }
+  #easterEgg .donate {
+    display: inline-block; margin-top: 15px; padding: 10px 20px;
+    background: linear-gradient(90deg, #ff00ff, #ff6b9a);
+    border-radius: 8px; font-size: 18px; color: #fff;
+    animation: pulse 1s ease-in-out infinite;
+  }
+  @keyframes glow {
+    from { text-shadow: 0 0 15px #ff00ff; }
+    to { text-shadow: 0 0 25px #ff00ff, 0 0 35px #ff00ff; }
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  #closeEgg {
+    position: absolute; top: 10px; right: 15px;
+    font-size: 24px; color: #ff00ff; cursor: pointer;
+    background: none; border: none;
+  }
+  #closeEgg:hover { color: #fff; }
+  canvas { cursor: grab; }
+  canvas.hovering { cursor: pointer; }
+  canvas.playing { cursor: crosshair; }
+</style>
+</head>
+<body>
+
+<div id="ui">
+  <div id="title">✿ ХРАМ САКУРЫ ✿</div>
+  <div id="steps">
+    <div class="step active" data-step="1">1. Найти ключ</div>
+    <div class="step" data-step="2">2. Открыть шкатулку</div>
+    <div class="step" data-step="3">3. Зажечь алтарь</div>
+  </div>
+</div>
+<div id="mode">🚶 Ходьба</div>
+<div id="hint"></div>
+<div id="final">✿ Рассвет пробудился ✿</div>
+<div id="controls">
+  <b>WASD</b> — движение<br>
+  <b>Мышь</b> — камера<br>
+  <b>Space</b> — прыжок<br>
+  <b>F</b> — полёт (вкл/выкл)<br>
+  <b>Shift</b> — ускорение<br>
+  <b>В полёте:</b> Space↑ / Ctrl↓
+</div>
+
+<div id="easterEgg">
+  <button id="closeEgg">×</button>
+  <h2>🎧 MELLSTROY 🎧</h2>
+  <p>✿ Секретный стрим из храма ✿</p>
+  <p style="font-size: 14px; color: #aaa;">«Сакура цветёт, донаты летят»</p>
+  <div class="donate">💰 +1,000,000₽ 💰</div>
+  <p style="font-size: 12px; margin-top: 20px; color: #666;">Ты нашёл пасхалку! 🌸</p>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ---------- Сцена ----------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a1025);
+scene.fog = new THREE.FogExp2(0x1a1025, 0.04);
+
+// ---------- Камера ----------
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 200);
+camera.position.set(14, 10, 14);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.8;
+document.body.appendChild(renderer.domElement);
+
+// ---------- Управление ----------
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 3;
+controls.maxDistance = 12;
+controls.maxPolarAngle = Math.PI / 2.05;
+controls.target.set(0, 1.5, 0);
+
+// ---------- Свет ----------
+const ambientLight = new THREE.AmbientLight(0x4a3a6a, 0.3);
+scene.add(ambientLight);
+
+const moonLight = new THREE.DirectionalLight(0x8899cc, 0.4);
+moonLight.position.set(-10, 15, -5);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(2048, 2048);
+moonLight.shadow.camera.left = -20;
+moonLight.shadow.camera.right = 20;
+moonLight.shadow.camera.top = 20;
+moonLight.shadow.camera.bottom = -20;
+moonLight.shadow.radius = 4;
+scene.add(moonLight);
+
+const hemiLight = new THREE.HemisphereLight(0x3a2a5a, 0x1a0a1a, 0.3);
+scene.add(hemiLight);
+
+// ---------- Материалы ----------
+const mat = {
+  ground:    new THREE.MeshStandardMaterial({ color: 0x2a3a2a, roughness: 1 }),
+  stone:     new THREE.MeshStandardMaterial({ color: 0x6a6a72, roughness: 0.9 }),
+  wood:      new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.8 }),
+  woodDark:  new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.85 }),
+  roof:      new THREE.MeshStandardMaterial({ color: 0x2a1a1a, roughness: 0.7 }),
+  trunk:     new THREE.MeshStandardMaterial({ color: 0x3a2418, roughness: 0.9 }),
+  blossom1:  new THREE.MeshStandardMaterial({ color: 0xffb3c6, roughness: 0.7, emissive: 0x3a1020, emissiveIntensity: 0.2 }),
+  blossom2:  new THREE.MeshStandardMaterial({ color: 0xff8fa8, roughness: 0.7, emissive: 0x3a1020, emissiveIntensity: 0.2 }),
+  blossom3:  new THREE.MeshStandardMaterial({ color: 0xffd4e0, roughness: 0.7, emissive: 0x3a1020, emissiveIntensity: 0.2 }),
+  torii:     new THREE.MeshStandardMaterial({ color: 0xb03030, roughness: 0.6 }),
+  key:       new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.3, metalness: 0.8, emissive: 0x664400, emissiveIntensity: 0.4 }),
+  box:       new THREE.MeshStandardMaterial({ color: 0x4a2a1a, roughness: 0.6 }),
+  boxGold:   new THREE.MeshStandardMaterial({ color: 0xd4a040, roughness: 0.3, metalness: 0.9 }),
+  altar:     new THREE.MeshStandardMaterial({ color: 0x3a2418, roughness: 0.7 }),
+  candle:    new THREE.MeshStandardMaterial({ color: 0xf5e6c8, roughness: 0.8 }),
+  flame:     new THREE.MeshStandardMaterial({ color: 0xffaa44, emissive: 0xff8833, emissiveIntensity: 2 }),
+  lantern:   new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 0.7 }),
+  paper:     new THREE.MeshStandardMaterial({ color: 0xf5e6c8, roughness: 0.9, emissive: 0x000000 }),
+  mellHead:  new THREE.MeshStandardMaterial({ color: 0xffdbac, roughness: 0.8 }),
+  mellHair:  new THREE.MeshStandardMaterial({ color: 0x2a1a0a, roughness: 0.9 }),
+  mellShirt: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.7 }),
+  headphones:new THREE.MeshStandardMaterial({ color: 0xff00ff, roughness: 0.3, metalness: 0.6, emissive: 0xff00ff, emissiveIntensity: 0.5 }),
+  monitor:   new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.5 }),
+  screen:    new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xff00ff, emissiveIntensity: 1.5 }),
+  donate:    new THREE.MeshStandardMaterial({ color: 0xffd700, roughness: 0.3, metalness: 0.8, emissive: 0xffd700, emissiveIntensity: 0.8 }),
+  // Персонаж
+  kimono:    new THREE.MeshStandardMaterial({ color: 0xd46a8a, roughness: 0.7 }),
+  kimonoTrim:new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.5 }),
+  skin:      new THREE.MeshStandardMaterial({ color: 0xffdbac, roughness: 0.8 }),
+  hairChar:  new THREE.MeshStandardMaterial({ color: 0x1a0a1a, roughness: 0.9 }),
+  aura:      new THREE.MeshStandardMaterial({ color: 0xffb3c6, emissive: 0xff6b9a, emissiveIntensity: 0.8, transparent: true, opacity: 0.4 }),
+};
+
+// ---------- Земля ----------
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(30, 48),
+  mat.ground
+);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Каменный путь
+for (let i = 0; i < 8; i++) {
+  const s = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.4 + Math.random()*0.1, 0.45, 0.08, 8),
+    mat.stone
+  );
+  s.position.set((Math.random()-0.5)*0.3, 0.04, 6 - i*1.2);
+  s.rotation.y = Math.random()*Math.PI;
+  s.receiveShadow = true;
+  s.castShadow = true;
+  scene.add(s);
+}
+
+// ---------- ХРАМ ----------
+const temple = new THREE.Group();
+
+const platform = new THREE.Mesh(new THREE.BoxGeometry(8, 0.4, 6), mat.stone);
+platform.position.set(0, 0.2, -2);
+platform.castShadow = true; platform.receiveShadow = true;
+temple.add(platform);
+
+for (let i = 0; i < 3; i++) {
+  const step = new THREE.Mesh(new THREE.BoxGeometry(3 - i*0.3, 0.15, 0.4), mat.stone);
+  step.position.set(0, 0.075 + i*0.15, 1.2 - i*0.3);
+  step.castShadow = true; step.receiveShadow = true;
+  temple.add(step);
+}
+
+const wallBack = new THREE.Mesh(new THREE.BoxGeometry(7, 3, 0.2), mat.wood);
+wallBack.position.set(0, 1.9, -4.9);
+wallBack.castShadow = true; wallBack.receiveShadow = true;
+temple.add(wallBack);
+
+const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3, 5.5), mat.wood);
+wallLeft.position.set(-3.4, 1.9, -2.15);
+wallLeft.castShadow = true; wallLeft.receiveShadow = true;
+temple.add(wallLeft);
+
+const wallRight = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3, 5.5), mat.wood);
+wallRight.position.set(3.4, 1.9, -2.15);
+wallRight.castShadow = true; wallRight.receiveShadow = true;
+temple.add(wallRight);
+
+for (const x of [-3.2, 3.2]) {
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 3, 12), mat.torii);
+  pillar.position.set(x, 1.9, 0.5);
+  pillar.castShadow = true;
+  temple.add(pillar);
+}
+
+function makeRoof(w, d, h, y) {
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*0.75, h, 4), mat.roof);
+  roof.position.set(0, y, -2);
+  roof.rotation.y = Math.PI/4;
+  roof.scale.set(w/d > 1 ? w/d*0.9 : 1, 1, d/w > 1 ? d/w*0.9 : 1);
+  roof.castShadow = true;
+  temple.add(roof);
+}
+makeRoof(9, 7, 1.5, 4);
+makeRoof(5, 4, 1.2, 5.5);
+
+const spire = new THREE.Mesh(new THREE.ConeGeometry(0.1, 1, 8), mat.boxGold);
+spire.position.set(0, 6.6, -2);
+spire.userData = { type: 'spire', hint: '✿ Шпиль храма... Что-то блестит?' };
+temple.add(spire);
+
+scene.add(temple);
+
+// ---------- ТОРИИ ----------
+const torii = new THREE.Group();
+for (const x of [-1.5, 1.5]) {
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 4, 12), mat.torii);
+  p.position.set(x, 2, 0);
+  p.castShadow = true;
+  torii.add(p);
+}
+const topBeam = new THREE.Mesh(new THREE.BoxGeometry(4, 0.25, 0.3), mat.torii);
+topBeam.position.set(0, 4, 0);
+topBeam.castShadow = true;
+torii.add(topBeam);
+const midBeam = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.15, 0.2), mat.torii);
+midBeam.position.set(0, 3.3, 0);
+torii.add(midBeam);
+torii.position.set(0, 0, 8);
+scene.add(torii);
+
+// ---------- САКУРА ----------
+function makeSakura(x, z, scale = 1) {
+  const tree = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.15*scale, 0.25*scale, 2.5*scale, 8), mat.trunk);
+  trunk.position.y = 1.25*scale;
+  trunk.castShadow = true;
+  tree.add(trunk);
+
+  const blossomMats = [mat.blossom1, mat.blossom2, mat.blossom3];
+  for (let i = 0; i < 8; i++) {
+    const b = new THREE.Mesh(
+      new THREE.SphereGeometry(0.6*scale + Math.random()*0.3*scale, 10, 8),
+      blossomMats[i%3]
+    );
+    const a = (i/8) * Math.PI * 2;
+    const r = 0.8*scale + Math.random()*0.4*scale;
+    b.position.set(Math.cos(a)*r, 2.5*scale + Math.random()*0.6*scale, Math.sin(a)*r);
+    b.castShadow = true;
+    tree.add(b);
+  }
+  tree.position.set(x, 0, z);
+  scene.add(tree);
+  return tree;
+}
+
+makeSakura(-7, -3, 1.2);
+makeSakura(7, -4, 1.1);
+makeSakura(-6, 5, 0.9);
+makeSakura(6, 6, 1.0);
+makeSakura(-9, 2, 0.8);
+
+// ---------- ЛЕПЕСТКИ ----------
+const petalCount = 300;
+const petalGeom = new THREE.BufferGeometry();
+const petalPos = new Float32Array(petalCount * 3);
+const petalVel = [];
+for (let i = 0; i < petalCount; i++) {
+  petalPos[i*3]   = (Math.random()-0.5) * 30;
+  petalPos[i*3+1] = Math.random() * 10;
+  petalPos[i*3+2] = (Math.random()-0.5) * 30;
+  petalVel.push({
+    x: (Math.random()-0.5) * 0.01,
+    y: -0.005 - Math.random() * 0.01,
+    z: (Math.random()-0.5) * 0.01,
+    phase: Math.random() * Math.PI * 2
+  });
+}
+petalGeom.setAttribute('position', new THREE.BufferAttribute(petalPos, 3));
+const petalMat = new THREE.PointsMaterial({
+  color: 0xffb3c6, size: 0.15, transparent: true, opacity: 0.8,
+  depthWrite: false
+});
+const petals = new THREE.Points(petalGeom, petalMat);
+scene.add(petals);
+
+// ============================================================
+// ПЕРСОНАЖ
+// ============================================================
+const player = new THREE.Group();
+
+// Ноги
+const legL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.5, 0.15), mat.kimono);
+legL.position.set(-0.1, 0.25, 0);
+legL.castShadow = true;
+player.add(legL);
+const legR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.5, 0.15), mat.kimono);
+legR.position.set(0.1, 0.25, 0);
+legR.castShadow = true;
+player.add(legR);
+
+// Тело (кимоно)
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.6, 0.25), mat.kimono);
+torso.position.y = 0.8;
+torso.castShadow = true;
+player.add(torso);
+
+// Пояс
+const belt = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.1, 0.27), mat.kimonoTrim);
+belt.position.y = 0.7;
+player.add(belt);
+
+// Руки
+const armL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), mat.kimono);
+armL.position.set(-0.3, 0.8, 0);
+armL.castShadow = true;
+player.add(armL);
+const armR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), mat.kimono);
+armR.position.set(0.3, 0.8, 0);
+armR.castShadow = true;
+player.add(armR);
+
+// Голова
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), mat.skin);
+head.position.y = 1.25;
+head.castShadow = true;
+player.add(head);
+
+// Волосы
+const hair = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10, 0, Math.PI*2, 0, Math.PI*0.6), mat.hairChar);
+hair.position.y = 1.28;
+player.add(hair);
+
+// Аура (видна в полёте)
+const aura = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 12), mat.aura);
+aura.position.y = 0.9;
+aura.visible = false;
+player.add(aura);
+
+player.position.set(0, 0, 10);
+scene.add(player);
+
+// Физика персонажа
+const playerState = {
+  velocity: new THREE.Vector3(),
+  onGround: true,
+  flying: false,
+  walkSpeed: 3.5,
+  runSpeed: 7,
+  flySpeed: 5,
+  flyFast: 10,
+  jumpPower: 6,
+  gravity: 15
+};
+
+// ============================================================
+// ИНТЕРАКТИВНЫЕ ОБЪЕКТЫ
+// ============================================================
+const keyGroup = new THREE.Group();
+const keyRing = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.04, 8, 16), mat.key);
+keyRing.rotation.x = Math.PI/2;
+keyGroup.add(keyRing);
+const keyShaft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.4), mat.key);
+keyShaft.position.z = 0.3;
+keyGroup.add(keyShaft);
+const keyTeeth = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.08), mat.key);
+keyTeeth.position.set(0, -0.03, 0.5);
+keyGroup.add(keyTeeth);
+keyGroup.position.set(2.5, 0.1, 8);
+keyGroup.rotation.x = -Math.PI/2;
+keyGroup.userData = { type: 'key', hint: '✿ Золотой ключ... Подобрать? (E)' };
+scene.add(keyGroup);
+
+const keyGlow = new THREE.PointLight(0xffd166, 1.2, 3);
+keyGlow.position.set(2.5, 0.5, 8);
+scene.add(keyGlow);
+
+const boxGroup = new THREE.Group();
+const boxBody = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.4, 0.5), mat.box);
+boxBody.position.y = 0.2;
+boxBody.castShadow = true;
+boxGroup.add(boxBody);
+
+for (const y of [0.02, 0.38]) {
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.03, 0.52), mat.boxGold);
+  trim.position.y = y;
+  boxGroup.add(trim);
+}
+
+const boxLid = new THREE.Group();
+const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.5), mat.box);
+lidMesh.position.set(0, 0.04, -0.25);
+boxLid.add(lidMesh);
+const lidTrim = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.03, 0.52), mat.boxGold);
+lidTrim.position.set(0, 0.08, -0.25);
+boxLid.add(lidTrim);
+boxLid.position.set(0, 0.4, 0.25);
+boxGroup.add(boxLid);
+
+const lock = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.05), mat.boxGold);
+lock.position.set(0, 0.35, 0.27);
+boxGroup.add(lock);
+
+boxGroup.position.set(0, 0.4, -4);
+boxGroup.userData = { type: 'box', hint: '✿ Древняя шкатулка... Заперта. (E)' };
+scene.add(boxGroup);
+
+const altarGroup = new THREE.Group();
+const altarBase = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 0.6), mat.altar);
+altarBase.position.y = 0.4;
+altarBase.castShadow = true;
+altarGroup.add(altarBase);
+
+const altarTop = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.1, 0.7), mat.boxGold);
+altarTop.position.y = 0.85;
+altarGroup.add(altarTop);
+
+const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.3, 12), mat.candle);
+candle.position.y = 1.05;
+candle.castShadow = true;
+altarGroup.add(candle);
+
+const flame = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.2, 8), mat.flame);
+flame.position.y = 1.3;
+flame.visible = false;
+altarGroup.add(flame);
+
+const candleLight = new THREE.PointLight(0xff9944, 0, 8);
+candleLight.position.y = 1.4;
+altarGroup.add(candleLight);
+
+const paperLantern = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10), mat.paper);
+paperLantern.position.set(-0.5, 1.1, 0);
+paperLantern.scale.y = 1.3;
+altarGroup.add(paperLantern);
+
+altarGroup.position.set(0, 0, -4.5);
+altarGroup.userData = { type: 'altar', hint: '✿ Священный алтарь... Холоден. (E)' };
+scene.add(altarGroup);
+
+// ============================================================
+// ПАСХАЛКА: MELLSTROY
+// ============================================================
+const mellGroup = new THREE.Group();
+
+const desk = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.1, 0.6), mat.woodDark);
+desk.position.y = 0.8;
+mellGroup.add(desk);
+
+for (const [x, z] of [[-0.5,-0.25],[0.5,-0.25],[-0.5,0.25],[0.5,0.25]]) {
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.8, 0.08), mat.woodDark);
+  leg.position.set(x, 0.4, z);
+  mellGroup.add(leg);
+}
+
+const monitorStand = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 0.15), mat.monitor);
+monitorStand.position.set(0, 0.88, -0.15);
+mellGroup.add(monitorStand);
+const monitorNeck = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.2, 0.05), mat.monitor);
+monitorNeck.position.set(0, 1.0, -0.15);
+mellGroup.add(monitorNeck);
+const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.5, 0.05), mat.monitor);
+monitor.position.set(0, 1.25, -0.2);
+mellGroup.add(monitor);
+const screen = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.42, 0.02), mat.screen);
+screen.position.set(0, 1.25, -0.17);
+mellGroup.add(screen);
+
+const mellBody = new THREE.Group();
+const mellHead = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), mat.mellHead);
+mellHead.position.y = 1.3;
+mellBody.add(mellHead);
+const mellHair = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat.mellHair);
+mellHair.position.y = 1.32;
+mellBody.add(mellHair);
+const headphoneL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.08, 8), mat.headphones);
+headphoneL.rotation.z = Math.PI / 2;
+headphoneL.position.set(-0.15, 1.3, 0);
+mellBody.add(headphoneL);
+const headphoneR = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.08, 8), mat.headphones);
+headphoneR.rotation.z = Math.PI / 2;
+headphoneR.position.set(0.15, 1.3, 0);
+mellBody.add(headphoneR);
+const headband = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.02, 8, 16, Math.PI), mat.headphones);
+headband.position.set(0, 1.38, 0);
+headband.rotation.x = Math.PI;
+mellBody.add(headband);
+const mellTorso = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.35, 0.15), mat.mellShirt);
+mellTorso.position.y = 1.0;
+mellBody.add(mellTorso);
+const mellArmL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.3, 0.08), mat.mellShirt);
+mellArmL.position.set(-0.18, 0.95, 0.1);
+mellArmL.rotation.x = -0.3;
+mellBody.add(mellArmL);
+const mellArmR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.3, 0.08), mat.mellShirt);
+mellArmR.position.set(0.18, 0.95, 0.1);
+mellArmR.rotation.x = -0.3;
+mellBody.add(mellArmR);
+mellBody.position.set(0, 0, 0.1);
+mellGroup.add(mellBody);
+
+const donatePanel = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.02), mat.donate);
+donatePanel.position.set(0.5, 1.5, 0);
+donatePanel.rotation.y = -0.3;
+mellGroup.add(donatePanel);
+
+const monitorLight = new THREE.PointLight(0xff00ff, 0, 3);
+monitorLight.position.set(0, 1.25, 0);
+mellGroup.add(monitorLight);
+
+mellGroup.position.set(-8, 0, -5);
+mellGroup.rotation.y = 0.5;
+mellGroup.visible = false;
+scene.add(mellGroup);
+
+// ============================================================
+// СОСТОЯНИЕ ИГРЫ
+// ============================================================
+const state = {
+  keyFound: false,
+  boxOpened: false,
+  altarLit: false,
+  worldTransition: 0,
+  easterEggFound: false,
+  spireClicks: 0
+};
+
+// ============================================================
+// УПРАВЛЕНИЕ ПЕРСОНАЖЕМ
+// ============================================================
+const keys = {};
+const modeEl = document.getElementById('mode');
+
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  
+  // F — переключение полёта
+  if (e.code === 'KeyF') {
+    playerState.flying = !playerState.flying;
+    if (playerState.flying) {
+      modeEl.textContent = '🕊️ Полёт';
+      modeEl.classList.add('fly');
+      aura.visible = true;
+      playerState.velocity.y = 0;
+    } else {
+      modeEl.textContent = '🚶 Ходьба';
+      modeEl.classList.remove('fly');
+      aura.visible = false;
+    }
+  }
+  
+  // Space — прыжок (если на земле и не летает)
+  if (e.code === 'Space' && playerState.onGround && !playerState.flying) {
+    playerState.velocity.y = playerState.jumpPower;
+    playerState.onGround = false;
+  }
+  
+  // E — взаимодействие
+  if (e.code === 'KeyE') {
+    tryInteract();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+});
+
+// ============================================================
+// RAYCASTER / ВЗАИМОДЕЙСТВИЕ
+// ============================================================
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+const hintEl = document.getElementById('hint');
+const finalEl = document.getElementById('final');
+const easterEggEl = document.getElementById('easterEgg');
+const closeEggBtn = document.getElementById('closeEgg');
+let hoveredObj = null;
+let nearbyInteractable = null;
+
+function getInteractable(obj) {
+  let cur = obj;
+  while (cur) {
+    if (cur.userData && cur.userData.type) return cur;
+    cur = cur.parent;
+  }
+  return null;
+}
+
+function updateHint(text) {
+  if (text) {
+    hintEl.textContent = text;
+    hintEl.classList.add('show');
+  } else {
+    hintEl.classList.remove('show');
+  }
+}
+
+function markStep(n) {
+  document.querySelectorAll('.step').forEach(s => {
+    const sn = parseInt(s.dataset.step);
+    s.classList.remove('active', 'done');
+    if (sn < n) s.classList.add('done');
+    else if (sn === n) s.classList.add('active');
+  });
+  if (n > 3) {
+    document.querySelectorAll('.step').forEach(s => s.classList.add('done'));
+  }
+}
+
+function getCurrentStep() {
+  if (!state.keyFound) return 1;
+  if (!state.boxOpened) return 2;
+  if (!state.altarLit) return 3;
+  return 4;
+}
+
+// Проверка близости к интерактивным объектам
+function checkNearby() {
+  const interactables = [keyGroup, boxGroup, altarGroup, spire].filter(o => o.parent);
+  let closest = null;
+  let minDist = 2.5; // радиус взаимодействия
+  
+  for (const obj of interactables) {
+    const worldPos = new THREE.Vector3();
+    obj.getWorldPosition(worldPos);
+    const dist = player.position.distanceTo(worldPos);
+    if (dist < minDist) {
+      minDist = dist;
+      closest = obj;
+    }
+  }
+  
+  if (closest !== nearbyInteractable) {
+    nearbyInteractable = closest;
+    if (closest) {
+      updateHint(closest.userData.hint);
+      renderer.domElement.classList.add('hovering');
+    } else {
+      updateHint(null);
+      renderer.domElement.classList.remove('hovering');
+    }
+  }
+}
+
+function tryInteract() {
+  if (!nearbyInteractable) return;
+  const type = nearbyInteractable.userData.type;
+  const step = getCurrentStep();
+
+  if (type === 'spire' && !state.easterEggFound) {
+    state.spireClicks++;
+    if (state.spireClicks === 1) {
+      nearbyInteractable.userData.hint = '✿ Что-то не так... Попробуй ещё? (E)';
+      updateHint('✿ Шпиль загадочно мерцает...');
+      setTimeout(() => updateHint(nearbyInteractable ? nearbyInteractable.userData.hint : null), 2000);
+    } else if (state.spireClicks === 2) {
+      nearbyInteractable.userData.hint = '✿ Ещё раз... (E)';
+      updateHint('✿ Шпиль вибрирует...');
+      setTimeout(() => updateHint(nearbyInteractable ? nearbyInteractable.userData.hint : null), 2000);
+    } else if (state.spireClicks >= 3) {
+      state.easterEggFound = true;
+      nearbyInteractable.userData.hint = '✿ Пасхалка найдена! ✿';
+      mellGroup.visible = true;
+      monitorLight.intensity = 2;
+      easterEggEl.classList.add('show');
+      updateHint('🎧 Секретный стрим активирован! 🎧');
+      setTimeout(() => updateHint(null), 3000);
+    }
+    return;
+  }
+
+  if (type === 'key' && step === 1) {
+    state.keyFound = true;
+    nearbyInteractable.userData.hint = '✿ Ключ найден ✿';
+    gsapLike(keyGroup, { scale: 0, y: keyGroup.position.y + 1 }, 600, () => {
+      scene.remove(keyGroup);
+      scene.remove(keyGlow);
+    });
+    markStep(2);
+    boxGroup.userData.hint = '✿ Шкатулка... Теперь можно открыть! (E)';
+    updateHint('✿ Ключ у вас. Ищите шкатулку в храме.');
+    setTimeout(() => updateHint(null), 2500);
+  }
+  else if (type === 'box' && step === 2) {
+    state.boxOpened = true;
+    gsapLikeRot(boxLid, { x: -Math.PI * 0.75 }, 800);
+    setTimeout(() => {
+      const innerGlow = new THREE.PointLight(0xffaa66, 1.5, 3);
+      innerGlow.position.copy(boxGroup.position);
+      innerGlow.position.y += 0.5;
+      scene.add(innerGlow);
+      setTimeout(() => scene.remove(innerGlow), 2000);
+    }, 400);
+    nearbyInteractable.userData.hint = '✿ Шкатулка открыта ✿';
+    markStep(3);
+    altarGroup.userData.hint = '✿ Алтарь ждёт священного огня... (E)';
+    updateHint('✿ Внутри — священная искра. Зажгите алтарь.');
+    setTimeout(() => updateHint(null), 2500);
+  }
+  else if (type === 'altar' && step === 3) {
+    state.altarLit = true;
+    flame.visible = true;
+    candleLight.intensity = 2.5;
+    nearbyInteractable.userData.hint = '✿ Алтарь горит ✿';
+    markStep(4);
+    updateHint('✿ Свет пробуждает храм...');
+    startWorldTransition();
+    setTimeout(() => {
+      finalEl.classList.add('show');
+      updateHint(null);
+    }, 3500);
+  }
+  else {
+    let msg = '';
+    if (step === 1) msg = '✿ Сначала найдите ключ...';
+    else if (step === 2) msg = '✿ Нужен ключ, чтобы открыть...';
+    else if (step === 3) msg = '✿ Сначала откройте шкатулку...';
+    updateHint(msg);
+    setTimeout(() => updateHint(null), 2000);
+  }
+}
+
+// Клик мышью тоже работает для взаимодействия (если объект близко)
+function onClick(e) {
+  if (nearbyInteractable) {
+    tryInteract();
+  }
+}
+
+closeEggBtn.addEventListener('click', () => {
+  easterEggEl.classList.remove('show');
+});
+
+window.addEventListener('click', onClick);
+
+// ============================================================
+// АНИМАЦИИ
+// ============================================================
+const tweens = [];
+function gsapLike(obj, props, duration, onComplete) {
+  const start = {};
+  const end = {};
+  for (const k in props) {
+    if (k === 'y') start[k] = obj.position.y;
+    else if (k === 'scale') start[k] = obj.scale.x;
+    else start[k] = obj[k];
+    end[k] = props[k];
+  }
+  tweens.push({ obj, start, end, duration, elapsed: 0, onComplete, type: 'pos' });
+}
+function gsapLikeRot(obj, props, duration, onComplete) {
+  const start = {};
+  const end = {};
+  for (const k in props) {
+    start[k] = obj.rotation[k];
+    end[k] = props[k];
+  }
+  tweens.push({ obj, start, end, duration, elapsed: 0, onComplete, type: 'rot' });
+}
+function updateTweens(dt) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const t = tweens[i];
+    t.elapsed += dt;
+    const p = Math.min(t.elapsed / t.duration, 1);
+    const e = 1 - Math.pow(1 - p, 3);
+    for (const k in t.end) {
+      const v = t.start[k] + (t.end[k] - t.start[k]) * e;
+      if (t.type === 'pos') {
+        if (k === 'y') t.obj.position.y = v;
+        else if (k === 'scale') t.obj.scale.set(v, v, v);
+      } else if (t.type === 'rot') {
+        t.obj.rotation[k] = v;
+      }
+    }
+    if (p >= 1) {
+      if (t.onComplete) t.onComplete();
+      tweens.splice(i, 1);
+    }
+  }
+}
+
+// ============================================================
+// ПЕРЕХОД МИРА
+// ============================================================
+let transitioning = false;
+const nightBg = new THREE.Color(0x1a1025);
+const dawnBg  = new THREE.Color(0xffc9a8);
+const nightFog = new THREE.Color(0x1a1025);
+const dawnFog  = new THREE.Color(0xffd9c0);
+
+function startWorldTransition() {
+  transitioning = true;
+}
+
+function updateWorldTransition(dt) {
+  if (!transitioning) return;
+  state.worldTransition = Math.min(state.worldTransition + dt / 6000, 1);
+  const t = state.worldTransition;
+
+  scene.background.copy(nightBg).lerp(dawnBg, t);
+  scene.fog.color.copy(nightFog).lerp(dawnFog, t);
+  scene.fog.density = 0.04 - t * 0.025;
+
+  ambientLight.intensity = 0.3 + t * 0.7;
+  ambientLight.color.setHex(0x4a3a6a).lerp(new THREE.Color(0xffd9b3), t);
+
+  moonLight.intensity = 0.4 * (1 - t) + 0.2;
+  moonLight.color.setHex(0x8899cc).lerp(new THREE.Color(0xfff2d6), t);
+
+  hemiLight.intensity = 0.3 + t * 0.6;
+
+  renderer.toneMappingExposure = 0.8 + t * 0.7;
+
+  petalMat.opacity = 0.8 + t * 0.2;
+  petalMat.color.setHex(0xffb3c6).lerp(new THREE.Color(0xffe0ec), t);
+
+  mat.blossom1.emissiveIntensity = 0.2 + t * 0.4;
+  mat.blossom2.emissiveIntensity = 0.2 + t * 0.4;
+  mat.blossom3.emissiveIntensity = 0.2 + t * 0.4;
+
+  if (t >= 1) transitioning = false;
+}
+
+// ============================================================
+// ЛЕПЕСТКИ
+// ============================================================
+function updatePetals(dt, time) {
+  const pos = petals.geometry.attributes.position.array;
+  const speed = 1 + state.worldTransition * 1.5;
+  for (let i = 0; i < petalCount; i++) {
+    const v = petalVel[i];
+    pos[i*3]   += (v.x + Math.sin(time*0.001 + v.phase)*0.003) * speed;
+    pos[i*3+1] += v.y * speed;
+    pos[i*3+2] += (v.z + Math.cos(time*0.001 + v.phase)*0.003) * speed;
+
+    if (pos[i*3+1] < 0) {
+      pos[i*3]   = (Math.random()-0.5) * 30;
+      pos[i*3+1] = 8 + Math.random() * 4;
+      pos[i*3+2] = (Math.random()-0.5) * 30;
+    }
+  }
+  petals.geometry.attributes.position.needsUpdate = true;
+}
+
+// ============================================================
+// ОБНОВЛЕНИЕ ПЕРСОНАЖА
+// ============================================================
+let walkPhase = 0;
+function updatePlayer(dt, time) {
+  const dtSec = dt / 1000;
+  
+  // Направление камеры (горизонтальное)
+  const cameraDir = new THREE.Vector3();
+  camera.getWorldDirection(cameraDir);
+  cameraDir.y = 0;
+  cameraDir.normalize();
+  
+  const cameraRight = new THREE.Vector3();
+  cameraRight.crossVectors(cameraDir, new THREE.Vector3(0, 1, 0)).normalize();
+  
+  // Ввод
+  const moveDir = new THREE.Vector3();
+  if (keys['KeyW']) moveDir.add(cameraDir);
+  if (keys['KeyS']) moveDir.sub(cameraDir);
+  if (keys['KeyA']) moveDir.sub(cameraRight);
+  if (keys['KeyD']) moveDir.add(cameraRight);
+  
+  const isMoving = moveDir.lengthSq() > 0;
+  if (isMoving) moveDir.normalize();
+  
+  // Скорость
+  const running = keys['ShiftLeft'] || keys['ShiftRight'];
+  let speed;
+  if (playerState.flying) {
+    speed = running ? playerState.flyFast : playerState.flySpeed;
+  } else {
+    speed = running ? playerState.runSpeed : playerState.walkSpeed;
+  }
+  
+  // Горизонтальное движение
+  if (isMoving) {
+    playerState.velocity.x = moveDir.x * speed;
+    playerState.velocity.z = moveDir.z * speed;
+    
+    // Поворот персонажа
+    const targetAngle = Math.atan2(moveDir.x, moveDir.z);
+    let currentAngle = player.rotation.y;
+    let diff = targetAngle - currentAngle;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    player.rotation.y += diff * 0.15;
+    
+    // Анимация ходьбы
+    if (playerState.onGround && !playerState.flying) {
+      walkPhase += dtSec * (running ? 12 : 8);
+      const swing = Math.sin(walkPhase) * 0.4;
+      legL.rotation.x = swing;
+      legR.rotation.x = -swing;
+      armL.rotation.x = -swing * 0.6;
+      armR.rotation.x = swing * 0.6;
+    }
+  } else {
+    // Плавное торможение
+    playerState.velocity.x *= 0.85;
+    playerState.velocity.z *= 0.85;
+    if (Math.abs(playerState.velocity.x) < 0.01) playerState.velocity.x = 0;
+    if (Math.abs(playerState.velocity.z) < 0.01) playerState.velocity.z = 0;
+    
+    // Возврат конечностей в покой
+    legL.rotation.x *= 0.85;
+    legR.rotation.x *= 0.85;
+    armL.rotation.x *= 0.85;
+    armR.rotation.x *= 0.85;
+  }
+  
+  // Вертикальное движение
+  if (playerState.flying) {
+    playerState.velocity.y = 0;
+    if (keys['Space']) playerState.velocity.y = speed;
+    if (keys['ControlLeft'] || keys['ControlRight']) playerState.velocity.y = -speed;
+  } else {
+    // Гравитация
+    if (!playerState.onGround) {
+      playerState.velocity.y -= playerState.gravity * dtSec;
+    }
+  }
+  
+  // Применение скорости
+  player.position.x += playerState.velocity.x * dtSec;
+  player.position.y += playerState.velocity.y * dtSec;
+  player.position.z += playerState.velocity.z * dtSec;
+  
+  // Проверка земли
+  if (player.position.y <= 0) {
+    player.position.y = 0;
+    playerState.velocity.y = 0;
+    playerState.onGround = true;
+  } else if (!playerState.flying) {
+    playerState.onGround = false;
+  }
+  
+  // Ограничение мира
+  const maxDist = 28;
+  const distFromCenter = Math.sqrt(player.position.x ** 2 + player.position.z ** 2);
+  if (distFromCenter > maxDist) {
+    const angle = Math.atan2(player.position.z, player.position.x);
+    player.position.x = Math.cos(angle) * maxDist;
+    player.position.z = Math.sin(angle) * maxDist;
+  }
+  
+  // Камера следует за персонажем
+  controls.target.lerp(player.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0.1);
+  
+  // Аура в полёте
+  if (playerState.flying) {
+    aura.visible = true;
+    aura.scale.setScalar(1 + Math.sin(time * 0.005) * 0.1);
+    mat.aura.opacity = 0.3 + Math.sin(time * 0.008) * 0.15;
+  }
+}
+
+// ============================================================
+// АНИМАЦИЯ ОБЪЕКТОВ
+// ============================================================
+function updateInteractables(time) {
+  if (!state.keyFound && keyGroup.parent) {
+    keyGlow.intensity = 1.2 + Math.sin(time * 0.004) * 0.5;
+    keyGroup.position.y = 0.1 + Math.sin(time * 0.003) * 0.05;
+  }
+  if (!state.boxOpened) {
+    lock.material.emissive = lock.material.emissive || new THREE.Color();
+    const pulse = (Math.sin(time * 0.004) + 1) * 0.5;
+    lock.material.emissive.setHex(0x664400);
+    lock.material.emissiveIntensity = pulse * 0.5;
+  }
+  if (state.altarLit && flame.visible) {
+    flame.scale.y = 1 + Math.sin(time * 0.01) * 0.2;
+    flame.scale.x = 1 + Math.cos(time * 0.013) * 0.15;
+    candleLight.intensity = 2.5 + Math.sin(time * 0.008) * 0.5;
+  }
+  
+  if (state.easterEggFound && mellGroup.visible) {
+    mat.screen.emissiveIntensity = 1.5 + Math.sin(time * 0.01) * 0.3;
+    monitorLight.intensity = 2 + Math.sin(time * 0.008) * 0.5;
+    donatePanel.position.y = 1.5 + Math.sin(time * 0.003) * 0.05;
+    donatePanel.rotation.z = Math.sin(time * 0.002) * 0.1;
+    mat.headphones.emissiveIntensity = 0.5 + Math.sin(time * 0.005) * 0.3;
+  }
+  
+  if (!state.easterEggFound && state.spireClicks > 0) {
+    spire.material.emissive = spire.material.emissive || new THREE.Color();
+    spire.material.emissive.setHex(0xff00ff);
+    spire.material.emissiveIntensity = 0.3 + Math.sin(time * 0.006) * 0.3;
+  }
+}
+
+// ============================================================
+// РЕСАЙЗ
+// ============================================================
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ============================================================
+// ГЛАВНЫЙ ЦИКЛ
+// ============================================================
+let lastTime = performance.now();
+function animate() {
+  requestAnimationFrame(animate);
+  const now = performance.now();
+  const dt = Math.min(now - lastTime, 50); // cap delta
+  lastTime = now;
+
+  updatePlayer(dt, now);
+  checkNearby();
+  controls.update();
+  updateTweens(dt);
+  updatePetals(dt, now);
+  updateInteractables(now);
+  updateWorldTransition(dt);
+
+  renderer.render(scene, camera);
+}
+
+markStep(1);
+animate();
+</script>
+</body>
+</html>
